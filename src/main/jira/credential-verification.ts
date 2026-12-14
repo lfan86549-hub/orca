@@ -1,6 +1,10 @@
-import type { JiraAuthType, JiraViewer } from '../../shared/jira/jira-types'
+import type { JiraApiProtocol, JiraAuthType, JiraViewer } from '../../shared/jira/jira-types'
 import { JiraApiError, requestWithCredentials } from './authenticated-request'
 import { resolveJiraGatewayBaseUrl } from './cloud-gateway'
+import {
+  LEGACY_ALPHA1_SESSION_PATH,
+  verifyLegacyAlpha1CredentialsWithRequester
+} from './jira-legacy-alpha1'
 import { toViewer } from './site-identity'
 
 function endpointLabel(baseUrl: string, path: string): string {
@@ -59,13 +63,32 @@ export async function verifyJiraCredentials(
   email: string,
   apiToken: string,
   authType: JiraAuthType
-): Promise<{ viewer: JiraViewer; apiBaseUrl?: string }> {
+): Promise<{ viewer: JiraViewer; apiBaseUrl?: string; apiProtocol?: JiraApiProtocol }> {
   const path = authType === 'server' ? '/rest/api/2/myself' : '/rest/api/3/myself'
   let siteFailure: string | undefined
   if (email || authType === 'server') {
     try {
       return { viewer: await verifyViewer(siteUrl, email, apiToken, authType) }
     } catch (error) {
+      if (
+        authType === 'server' &&
+        email.trim() &&
+        error instanceof JiraApiError &&
+        error.status === 404
+      ) {
+        try {
+          const viewer = await verifyLegacyAlpha1CredentialsWithRequester(
+            (legacyPath) =>
+              requestWithCredentials(siteUrl, email, apiToken, legacyPath, undefined, authType),
+            email
+          )
+          return { viewer, apiProtocol: 'jira-4.4-alpha1' }
+        } catch (legacyError) {
+          throw new Error(
+            describeFailure(legacyError, endpointLabel(siteUrl, LEGACY_ALPHA1_SESSION_PATH))
+          )
+        }
+      }
       siteFailure = describeFailure(error, endpointLabel(siteUrl, path))
       if (authType === 'server' || !(error instanceof JiraApiError) || error.status !== 401) {
         throw new Error(siteFailure)

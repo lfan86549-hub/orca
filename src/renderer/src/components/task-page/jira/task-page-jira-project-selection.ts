@@ -2,7 +2,7 @@ import type { JiraProject } from '../../../../../shared/jira/jira-types'
 import { uiCollator } from '@/i18n/ui-intl-formatters'
 
 export function getJiraProjectSelectionKey(project: JiraProject): string {
-  return `${project.siteId ?? 'selected'}:${project.id}`
+  return `${project.siteId ?? 'selected'}:${project.id || project.key}`
 }
 
 const JIRA_PROJECT_LABEL_OPTIONS: Intl.CollatorOptions = {

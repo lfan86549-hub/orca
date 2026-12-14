@@ -1,7 +1,11 @@
 import { ensureElectronProxyFromEnvironment } from '../network/proxy-settings'
 import { getMainHttpClient } from '../network/http-client'
 import { withSpan } from '../observability/tracer'
-import type { JiraAuthType, JiraSite } from '../../shared/jira/jira-types'
+import {
+  isLegacyJiraAlpha1Site,
+  type JiraAuthType,
+  type JiraSite
+} from '../../shared/jira/jira-types'
 import { isJiraGatewayBaseUrl } from './gateway-base-url'
 import { JiraApiError, toJiraApiError } from './jira-api-error'
 
@@ -19,8 +23,11 @@ export type JiraClientForSite = {
   authorization: string
 }
 
-// Server/DC needs REST v2; Cloud uses v3.
+// Legacy Jira 4.4.x uses /rest/api/2.0.alpha1; modern Server/DC uses REST v2; Cloud uses v3.
 export function apiBasePath(site: JiraSite): string {
+  if (isLegacyJiraAlpha1Site(site)) {
+    return '/rest/api/2.0.alpha1'
+  }
   return site.authType === 'server' ? '/rest/api/2' : '/rest/api/3'
 }
 

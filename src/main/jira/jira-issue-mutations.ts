@@ -1,11 +1,13 @@
 import { taskProviderFailure } from '../../shared/work-items/task-provider-failure'
-import type {
-  JiraCreateIssueArgs,
-  JiraCreateIssueResult,
-  JiraIssueUpdate,
-  JiraMutationResult,
-  JiraSite
+import {
+  isLegacyJiraAlpha1Site,
+  type JiraCreateIssueArgs,
+  type JiraCreateIssueResult,
+  type JiraIssueUpdate,
+  type JiraMutationResult,
+  type JiraSite
 } from '../../shared/jira/jira-types'
+import { LEGACY_ALPHA1_READ_ONLY_ERROR } from './jira-legacy-alpha1'
 import { acquire, release } from './request-queue'
 import { apiBasePath, jiraRequest } from './authenticated-request'
 import { clearToken, getClients, isAuthError } from './client'
@@ -33,6 +35,9 @@ export async function createIssue(args: JiraCreateIssueArgs): Promise<JiraCreate
   const entry = (await getClients(args.siteId))[0]
   if (!entry) {
     return taskProviderFailure('jira.notConnected', 'Not connected to Jira.')
+  }
+  if (isLegacyJiraAlpha1Site(entry.site)) {
+    return taskProviderFailure('jira.readOnlySite', LEGACY_ALPHA1_READ_ONLY_ERROR)
   }
   const title = args.title.trim()
   if (!title) {
@@ -86,6 +91,9 @@ export async function updateIssue(
   const entry = (await getClients(siteId))[0]
   if (!entry) {
     return taskProviderFailure('jira.notConnected', 'Not connected to Jira.')
+  }
+  if (isLegacyJiraAlpha1Site(entry.site)) {
+    return taskProviderFailure('jira.readOnlySite', LEGACY_ALPHA1_READ_ONLY_ERROR)
   }
   if (updates.labels && updates.labelOperations) {
     return taskProviderFailure('jira.labelsConflict', 'Pass labels or labelOperations, not both.')
@@ -162,6 +170,9 @@ export async function addIssueComment(
   const entry = (await getClients(siteId))[0]
   if (!entry) {
     return taskProviderFailure('jira.notConnected', 'Not connected to Jira.')
+  }
+  if (isLegacyJiraAlpha1Site(entry.site)) {
+    return taskProviderFailure('jira.readOnlySite', LEGACY_ALPHA1_READ_ONLY_ERROR)
   }
   await acquire()
   try {

@@ -1,12 +1,14 @@
 import { taskProviderFailure } from '../../shared/work-items/task-provider-failure'
 import { CredentialDecryptionError } from '../credentials/integration-credential-file'
-import type {
-  JiraConnectArgs,
-  JiraConnectionStatus,
-  JiraSite,
-  JiraSiteSelection,
-  JiraViewer
+import {
+  isLegacyJiraAlpha1Site,
+  type JiraConnectArgs,
+  type JiraConnectionStatus,
+  type JiraSite,
+  type JiraSiteSelection,
+  type JiraViewer
 } from '../../shared/jira/jira-types'
+import { verifyLegacyAlpha1CredentialsWithRequester } from './jira-legacy-alpha1'
 import { clearAttachmentImagesForSite } from './attachments/image-cache'
 import { acquire, release } from './request-queue'
 import {
@@ -126,7 +128,12 @@ export async function connect(
 
   await acquire()
   try {
-    const { viewer, apiBaseUrl } = await verifyJiraCredentials(siteUrl, email, apiToken, authType)
+    const { viewer, apiBaseUrl, apiProtocol } = await verifyJiraCredentials(
+      siteUrl,
+      email,
+      apiToken,
+      authType
+    )
     // PAT sites lack email; verified viewer identity prevents same-host account collisions.
     const id = getSiteId(siteUrl, email || viewer.accountId)
     const site: JiraSite = {
@@ -136,6 +143,7 @@ export async function connect(
       displayName: viewer.displayName,
       accountId: viewer.accountId,
       authType,
+      ...(apiProtocol ? { apiProtocol } : {}),
       ...(apiBaseUrl ? { apiBaseUrl } : {})
     }
     await inSiteRegistryOrder(async () => {
@@ -207,10 +215,19 @@ export async function testConnection(
   }
   await acquire()
   try {
-    const viewer = toViewer(
-      (await jiraRequest(client, `${apiBasePath(client.site)}/myself`)) as Record<string, unknown>,
-      client.site.email
-    )
+    const viewer = isLegacyJiraAlpha1Site(client.site)
+      ? await verifyLegacyAlpha1CredentialsWithRequester(
+          (path) => jiraRequest(client, path),
+          client.site.email || client.site.accountId,
+          { checkServerInfo: false }
+        )
+      : toViewer(
+          (await jiraRequest(client, `${apiBasePath(client.site)}/myself`)) as Record<
+            string,
+            unknown
+          >,
+          client.site.email
+        )
     return { ok: true, viewer }
   } catch (error) {
     return error instanceof Error

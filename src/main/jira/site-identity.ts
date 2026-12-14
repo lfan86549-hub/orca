@@ -2,6 +2,10 @@ import { createHash } from 'node:crypto'
 import { isJiraCloudHostname } from '../../shared/jira/jira-issue-url'
 import type { JiraAuthType, JiraSite, JiraViewer } from '../../shared/jira/jira-types'
 
+// Strip pasted Jira page/endpoint suffixes while preserving real installation context paths (e.g. /jira).
+const JIRA_PAGE_SUFFIX_PATTERN =
+  /\/(?:secure|browse|issues|projects|rest|sr|si)(?:\/.*)?$|\/login\.jsp(?:\/.*)?$/i
+
 export function normalizeJiraSiteUrl(siteUrl: string): string {
   const trimmed = siteUrl.trim()
   const withProtocol = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
@@ -9,7 +13,8 @@ export function normalizeJiraSiteUrl(siteUrl: string): string {
   if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
     throw new Error('Enter an HTTP or HTTPS Jira site URL without credentials.')
   }
-  url.pathname = url.pathname.replace(/\/+$/, '')
+  const strippedPath = url.pathname.replace(JIRA_PAGE_SUFFIX_PATTERN, '').replace(/\/+$/, '')
+  url.pathname = strippedPath
   url.search = ''
   url.hash = ''
   return url.toString().replace(/\/$/, '')

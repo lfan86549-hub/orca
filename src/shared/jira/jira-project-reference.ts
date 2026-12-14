@@ -25,7 +25,6 @@ export function normalizeJiraProjectReference(
   const { id, key, name, siteId } = value
   if (
     typeof id !== 'string' ||
-    !id.trim() ||
     typeof key !== 'string' ||
     !key.trim() ||
     typeof name !== 'string' ||
@@ -38,8 +37,15 @@ export function normalizeJiraProjectReference(
   return { id: id.trim(), key: key.trim(), name: name.trim(), siteId: siteId.trim() }
 }
 
+function projectReferenceKey(project: Pick<JiraProject, 'id' | 'key'>): string {
+  return project.id || project.key
+}
+
 export function matchesJiraProject(project: JiraProject, reference: JiraProjectReference): boolean {
-  return project.siteId === reference.siteId && project.id === reference.id
+  return (
+    project.siteId === reference.siteId &&
+    projectReferenceKey(project) === projectReferenceKey(reference)
+  )
 }
 
 export function findJiraIssueDefaultRepo(
@@ -60,7 +66,7 @@ export function findJiraIssueDefaultRepo(
 }
 
 export function restrictJiraQueryToProject(jql: string, project: JiraProjectReference): string {
-  return restrictJiraQueryToProjectIds(jql, [project.id])
+  return restrictJiraQueryToProjectIds(jql, [projectReferenceKey(project)])
 }
 
 export function restrictJiraQueryToProjectIds(jql: string, projectIds: readonly string[]): string {

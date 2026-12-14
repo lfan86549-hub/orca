@@ -8,7 +8,11 @@ import {
   jiraGetIssueForTarget,
   jiraUpdateIssueForTarget
 } from '@/runtime/jira/runtime-jira-detail-client'
-import type { JiraIssue, JiraMutationResult } from '../../../../../../shared/jira/jira-types'
+import {
+  isLegacyJiraAlpha1Site,
+  type JiraIssue,
+  type JiraMutationResult
+} from '../../../../../../shared/jira/jira-types'
 import {
   getTaskSourceCacheScope,
   type TaskSourceContext
@@ -82,6 +86,10 @@ export default function JiraIssueWorkspace({
   } = useJiraIssueWorkspaceData({ issue, owner, requestKey })
   const displayed = fullIssue ?? issue
   const siteId = displayed?.siteId ?? undefined
+  const jiraSites = useAppStore((s) => s.jiraStatus?.sites)
+  const isReadOnlySite = Boolean(
+    siteId && isLegacyJiraAlpha1Site(jiraSites?.find((site) => site.id === siteId))
+  )
   const metadataKey = JSON.stringify([
     sourceContext ? getTaskSourceCacheScope(sourceContext) : owner,
     siteId,
@@ -115,6 +123,9 @@ export default function JiraIssueWorkspace({
       updates: Parameters<typeof jiraUpdateIssueForTarget>[2],
       optimistic?: Partial<JiraIssue>
     ): Promise<JiraMutationResult> => {
+      if (isReadOnlySite) {
+        return { ok: false, error: 'This legacy Jira 4.4 site is read-only in Orca.' }
+      }
       if (!displayed || pendingField || !requestKey) {
         return {
           ok: false,
@@ -167,6 +178,7 @@ export default function JiraIssueWorkspace({
     [
       displayed,
       editedFieldsRef,
+      isReadOnlySite,
       patchJiraIssue,
       pendingField,
       mutationContextKey,
@@ -220,6 +232,7 @@ export default function JiraIssueWorkspace({
             <JiraIssueMetadataBar
               key={metadataKey}
               displayed={displayed}
+              readOnly={isReadOnlySite}
               pendingField={pendingField}
               transitions={transitions}
               transitionsLoading={transitionsLoading}
@@ -234,6 +247,7 @@ export default function JiraIssueWorkspace({
 
             <JiraIssueWorkspaceContent
               displayed={displayed}
+              readOnly={isReadOnlySite}
               imageTarget={owner}
               titleDraft={titleDraft}
               setTitleDraft={setTitleDraft}
@@ -250,13 +264,15 @@ export default function JiraIssueWorkspace({
               actionItems={actionItems}
             />
 
-            <JiraIssueCommentComposer
-              commentDraft={commentDraft}
-              setCommentDraft={setCommentDraft}
-              commentSubmitting={commentSubmitting}
-              canSubmitComment={hasBoundedCommentBodyText(commentDraft)}
-              handleSubmitComment={() => void handleSubmitComment()}
-            />
+            {!isReadOnlySite ? (
+              <JiraIssueCommentComposer
+                commentDraft={commentDraft}
+                setCommentDraft={setCommentDraft}
+                commentSubmitting={commentSubmitting}
+                canSubmitComment={hasBoundedCommentBodyText(commentDraft)}
+                handleSubmitComment={() => void handleSubmitComment()}
+              />
+            ) : null}
           </div>
         ) : null}
       </SheetContent>

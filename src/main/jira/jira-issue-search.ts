@@ -1,11 +1,13 @@
 import { sortByUpdatedAtDescending } from '../../shared/collections/updated-at-order'
-import type {
-  JiraIssue,
-  JiraIssueFilter,
-  JiraIssueListFilters,
-  JiraProject,
-  JiraSiteSelection
+import {
+  isLegacyJiraAlpha1Site,
+  type JiraIssue,
+  type JiraIssueFilter,
+  type JiraIssueListFilters,
+  type JiraProject,
+  type JiraSiteSelection
 } from '../../shared/jira/jira-types'
+import { searchLegacyAlpha1Issues } from './jira-legacy-alpha1'
 import { buildJiraPresetJql, searchJiraPreset } from '../../shared/jira/jira-preset-jql'
 import { restrictJiraQueryToProjectIds } from '../../shared/jira/jira-project-reference'
 import { acquire, release } from './request-queue'
@@ -46,6 +48,11 @@ async function readIssuesForClient(
   agileFields: JiraAgileFieldIds,
   signal: AbortSignal
 ): Promise<JiraIssue[]> {
+  if (isLegacyJiraAlpha1Site(entry.site)) {
+    const jql =
+      'jql' in query ? query.jql : buildJiraPresetJql(query.filter, query.filters, 'resolution')
+    return searchLegacyAlpha1Issues(entry, jql, limit, signal)
+  }
   if ('jql' in query) {
     try {
       return await searchIssuesForClient(entry, query.jql, limit, agileFields, signal)

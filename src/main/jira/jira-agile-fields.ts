@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { isLegacyJiraAlpha1Site } from '../../shared/jira/jira-types'
 import { apiBasePath, jiraRequest, type JiraClientForSite } from './authenticated-request'
 import type { JiraAgileFieldIds } from './jira-issue-mapping'
 import { asRecord, asString, type JiraRecord } from './jira-record-pages'
@@ -52,6 +53,9 @@ export function getAgileFieldIds(
   entry: JiraClientForSite,
   signal?: AbortSignal
 ): Promise<JiraAgileFieldIds> {
+  if (isLegacyJiraAlpha1Site(entry.site)) {
+    return Promise.resolve({})
+  }
   if (signal?.aborted) {
     return Promise.reject(new Error('Jira field discovery aborted'))
   }

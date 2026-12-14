@@ -19,6 +19,7 @@ export type JiraIssueWorkspaceAction = {
 
 export function JiraIssueWorkspaceContent({
   displayed,
+  readOnly = false,
   imageTarget,
   titleDraft,
   setTitleDraft,
@@ -35,6 +36,7 @@ export function JiraIssueWorkspaceContent({
   actionItems
 }: {
   displayed: JiraIssue
+  readOnly?: boolean
   imageTarget: RuntimeClientTarget
   titleDraft: string
   setTitleDraft: (value: string) => void
@@ -57,66 +59,82 @@ export function JiraIssueWorkspaceContent({
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_228px]">
       <div className="min-h-0 overflow-y-auto scrollbar-sleek">
-        <section className="border-b border-border/40 px-4 py-4">
-          <div className="grid gap-2">
-            <label htmlFor={titleFieldId} className="text-[11px] font-medium text-muted-foreground">
-              {t('auto.components.JiraIssueWorkspace.444865b4a8', 'Title')}
-            </label>
-            <div className="flex gap-2">
-              <Input
-                id={titleFieldId}
-                value={titleDraft}
-                onChange={(event) => setTitleDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                    event.preventDefault()
-                    handleSaveTitle()
-                  }
-                }}
-                className="h-8 text-xs"
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleSaveTitle}
-                disabled={pendingField === 'title'}
+        {!readOnly ? (
+          <section className="border-b border-border/40 px-4 py-4">
+            <div className="grid gap-2">
+              <label
+                htmlFor={titleFieldId}
+                className="text-[11px] font-medium text-muted-foreground"
               >
-                {pendingField === 'title' ? (
-                  <LoaderCircle className="size-4 animate-spin" />
-                ) : (
-                  <Save className="size-4" />
-                )}
-              </Button>
-            </div>
-            <label
-              htmlFor={labelsFieldId}
-              className="mt-2 text-[11px] font-medium text-muted-foreground"
-            >
-              {t('auto.components.JiraIssueWorkspace.aee97b6913', 'Labels')}
-            </label>
-            <div className="flex gap-2">
-              <Input
-                id={labelsFieldId}
-                value={labelsDraft}
-                onChange={(event) => setLabelsDraft(event.target.value)}
-                placeholder={t('auto.components.JiraIssueWorkspace.0f3c07a901', 'backend, bug')}
-                className="h-8 text-xs"
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleSaveLabels}
-                disabled={pendingField === 'labels'}
+                {t('auto.components.JiraIssueWorkspace.444865b4a8', 'Title')}
+              </label>
+              <div className="flex gap-2">
+                <Input
+                  id={titleFieldId}
+                  value={titleDraft}
+                  onChange={(event) => setTitleDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                      event.preventDefault()
+                      handleSaveTitle()
+                    }
+                  }}
+                  className="h-8 text-xs"
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleSaveTitle}
+                  disabled={pendingField === 'title'}
+                >
+                  {pendingField === 'title' ? (
+                    <LoaderCircle className="size-4 animate-spin" />
+                  ) : (
+                    <Save className="size-4" />
+                  )}
+                </Button>
+              </div>
+              <label
+                htmlFor={labelsFieldId}
+                className="mt-2 text-[11px] font-medium text-muted-foreground"
               >
-                {pendingField === 'labels' ? (
-                  <LoaderCircle className="size-4 animate-spin" />
-                ) : (
-                  <Save className="size-4" />
-                )}
-              </Button>
+                {t('auto.components.JiraIssueWorkspace.aee97b6913', 'Labels')}
+              </label>
+              <div className="flex gap-2">
+                <Input
+                  id={labelsFieldId}
+                  value={labelsDraft}
+                  onChange={(event) => setLabelsDraft(event.target.value)}
+                  placeholder={t('auto.components.JiraIssueWorkspace.0f3c07a901', 'backend, bug')}
+                  className="h-8 text-xs"
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleSaveLabels}
+                  disabled={pendingField === 'labels'}
+                >
+                  {pendingField === 'labels' ? (
+                    <LoaderCircle className="size-4 animate-spin" />
+                  ) : (
+                    <Save className="size-4" />
+                  )}
+                </Button>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        ) : displayed.labels.length > 0 ? (
+          <section className="flex flex-wrap gap-1.5 border-b border-border/40 px-4 py-3">
+            {displayed.labels.map((label) => (
+              <span
+                key={label}
+                className="rounded bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+              >
+                {label}
+              </span>
+            ))}
+          </section>
+        ) : null}
 
         <section className="border-b border-border/40 px-4 py-4">
           <div className="mb-2 flex items-center gap-2">

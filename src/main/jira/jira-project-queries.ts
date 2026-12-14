@@ -1,4 +1,9 @@
-import type { JiraProject, JiraSiteSelection } from '../../shared/jira/jira-types'
+import {
+  isLegacyJiraAlpha1Site,
+  type JiraProject,
+  type JiraSiteSelection
+} from '../../shared/jira/jira-types'
+import { readLegacyAlpha1Projects } from './jira-legacy-alpha1'
 import { acquire, release } from './request-queue'
 import { apiBasePath, jiraRequest, type JiraClientForSite } from './authenticated-request'
 import { clearToken, getClients, isAuthError } from './client'
@@ -42,6 +47,9 @@ export async function readProjectsForClient(
   signal?: AbortSignal,
   requireComplete = false
 ): Promise<JiraProject[]> {
+  if (isLegacyJiraAlpha1Site(entry.site)) {
+    return readLegacyAlpha1Projects(entry, signal)
+  }
   // Server/DC exposes the complete array through the classic project resource.
   const projects =
     entry.site.authType === 'server'

@@ -1,4 +1,9 @@
-import type { JiraIssue, JiraSiteSelection } from '../../shared/jira/jira-types'
+import {
+  isLegacyJiraAlpha1Site,
+  type JiraIssue,
+  type JiraSiteSelection
+} from '../../shared/jira/jira-types'
+import { readLegacyAlpha1Issue } from './jira-legacy-alpha1'
 import type { JiraMediaFormat } from '../../shared/jira/jira-attachment-image'
 import { JiraSummaryLookupError } from '../../shared/jira/jira-summary-lookup'
 import { acquire, release } from './request-queue'
@@ -42,6 +47,11 @@ export async function getIssue(
     let held = false
     let agileFields: JiraAgileFieldIds = {}
     try {
+      if (isLegacyJiraAlpha1Site(entry.site)) {
+        await acquire()
+        held = true
+        return await readLegacyAlpha1Issue(entry, key)
+      }
       agileFields = await getAgileFieldIds(entry)
       await acquire()
       held = true
@@ -114,6 +124,12 @@ export async function getIssueSummary(
   return withJiraDeadline(signal, ISSUE_SUMMARY_TIMEOUT_MS, async (requestSignal) => {
     await acquire(requestSignal)
     try {
+      if (isLegacyJiraAlpha1Site(entry.site)) {
+        return await settleJiraSummaryRead(
+          readLegacyAlpha1Issue(entry, key, requestSignal),
+          requestSignal
+        )
+      }
       const params = new URLSearchParams({ fields: ISSUE_SUMMARY_FIELDS.join(',') })
       const issue = await settleJiraSummaryRead(
         jiraRequest<JiraRecord>(

@@ -1,5 +1,9 @@
 import { requireStrictJiraSite } from './jira-read-failure'
-import type { JiraProjectStatusOrder, JiraTransition } from '../../shared/jira/jira-types'
+import {
+  isLegacyJiraAlpha1Site,
+  type JiraProjectStatusOrder,
+  type JiraTransition
+} from '../../shared/jira/jira-types'
 import { acquire, release } from './request-queue'
 import { apiBasePath, JiraApiError, jiraRequest } from './authenticated-request'
 import { clearToken, getClients, isAuthError } from './client'
@@ -21,7 +25,7 @@ export async function listTransitions(
   const entries = await getClients(siteId)
   requireStrictJiraSite(entries, siteId, strict)
   const entry = entries[0]
-  if (!entry) {
+  if (!entry || isLegacyJiraAlpha1Site(entry.site)) {
     return []
   }
   await acquire()
@@ -68,7 +72,7 @@ export async function getProjectStatusOrder(
   // Omitted siteId can resolve to all-sites; board metadata needs one owning connection.
   const entries = await getClients(siteId)
   const entry = entries.length === 1 ? entries[0] : undefined
-  if (!entry) {
+  if (!entry || isLegacyJiraAlpha1Site(entry.site)) {
     return { statusIdsByColumn: [] }
   }
   await acquire()

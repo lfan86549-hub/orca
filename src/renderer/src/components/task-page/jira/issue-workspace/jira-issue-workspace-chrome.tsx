@@ -80,6 +80,7 @@ export function JiraIssueWorkspaceHeader({
 
 export function JiraIssueMetadataBar({
   displayed,
+  readOnly = false,
   pendingField,
   transitions,
   transitionsLoading,
@@ -92,6 +93,7 @@ export function JiraIssueMetadataBar({
   mutateIssue
 }: {
   displayed: JiraIssue
+  readOnly?: boolean
   pendingField: string | null
   transitions: JiraTransition[]
   transitionsLoading: boolean
@@ -108,6 +110,20 @@ export function JiraIssueMetadataBar({
   ) => Promise<JiraMutationResult>
 }): React.JSX.Element {
   const t = useTranslate()
+  if (readOnly) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/60 px-4 py-2.5 text-[11px] text-muted-foreground">
+        <span className="rounded bg-muted px-1.5 py-0.5 font-medium text-foreground">
+          {displayed.status.name}
+        </span>
+        {displayed.priority?.name ? <span>{displayed.priority.name}</span> : null}
+        {displayed.assignee?.displayName ? <span>{displayed.assignee.displayName}</span> : null}
+        <span className="ml-auto rounded border border-border/60 px-1.5 py-0.5 text-[10px]">
+          {t('jira.legacy.readOnly', 'Read-only')}
+        </span>
+      </div>
+    )
+  }
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/60 px-4 py-2.5">
       <JiraIssueTransitionControl

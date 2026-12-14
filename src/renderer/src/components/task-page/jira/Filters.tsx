@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input'
 import { shouldSuppressEnterSubmit } from '@/lib/workspace/creation/new-workspace-enter-guard'
 import { JiraProjectPicker } from '@/components/task-page/jira/project-selection/jira-project-picker'
 import { matchesJiraProject } from '../../../../../shared/jira/jira-project-reference'
+import { isLegacyJiraAlpha1Site } from '../../../../../shared/jira/jira-types'
 export function TaskPageJiraFilters({
   model
 }: {
@@ -58,6 +59,13 @@ export function TaskPageJiraFilters({
     sortedAvailableJiraProjects
   } = model
   const inputRef = useRef<HTMLInputElement>(null)
+  const jiraSites = useAppStore((s) => s.jiraStatus?.sites)
+  const selectedJiraSite = jiraSites?.find((site) => site.id === model.selectedJiraSiteId)
+  const isLegacyReadOnlySite = Boolean(
+    selectedJiraSite
+      ? isLegacyJiraAlpha1Site(selectedJiraSite)
+      : jiraSites && jiraSites.length > 0 && jiraSites.every((site) => isLegacyJiraAlpha1Site(site))
+  )
   const selectView = (view: typeof activeJiraPreset | 'workspace'): void => {
     setJiraSearchInput('')
     setAppliedJiraSearch('')
@@ -101,36 +109,38 @@ export function TaskPageJiraFilters({
             busy={jiraLoading}
             onRefresh={() => setJiraRefreshNonce((n) => n + 1)}
           />
-          <RailPagePrimaryButton
-            label={t('common.new', 'New')}
-            aria-label={t('auto.components.TaskPage.0c11ca0b6d', 'New Jira issue')}
-            disabled={sortedAvailableJiraProjects.length === 0 || jiraProjectsLoading}
-            icon={
-              jiraProjectsLoading ? (
-                <LoaderCircle className="size-3.5 animate-spin" />
-              ) : (
-                <Plus className="size-3.5" />
-              )
-            }
-            onClick={() => {
-              // Why: restore dismissed typed text (accidental dismissal recoverable); pickers keep their fresh open-time defaults.
-              const draft = useAppStore.getState().newJiraIssueDraft
-              setNewJiraIssueTitle(draft?.title ?? '')
-              setNewJiraIssueBody(draft?.body ?? '')
-              const projectFilter = model.jiraProjectFilter
-              const defaultProject = projectFilter
-                ? sortedAvailableJiraProjects.find((project) =>
-                    matchesJiraProject(project, projectFilter)
-                  )
-                : null
-              const project = defaultProject ?? sortedAvailableJiraProjects[0]
-              setNewJiraIssueProjectId(project ? getJiraProjectSelectionKey(project) : null)
-              setNewJiraIssueProjectQuery('')
-              setNewJiraIssueProjectCommandValue('')
-              setNewJiraIssueTypeId(null)
-              setNewJiraIssueOpen(true)
-            }}
-          />
+          {!isLegacyReadOnlySite ? (
+            <RailPagePrimaryButton
+              label={t('common.new', 'New')}
+              aria-label={t('auto.components.TaskPage.0c11ca0b6d', 'New Jira issue')}
+              disabled={sortedAvailableJiraProjects.length === 0 || jiraProjectsLoading}
+              icon={
+                jiraProjectsLoading ? (
+                  <LoaderCircle className="size-3.5 animate-spin" />
+                ) : (
+                  <Plus className="size-3.5" />
+                )
+              }
+              onClick={() => {
+                // Why: restore dismissed typed text (accidental dismissal recoverable); pickers keep their fresh open-time defaults.
+                const draft = useAppStore.getState().newJiraIssueDraft
+                setNewJiraIssueTitle(draft?.title ?? '')
+                setNewJiraIssueBody(draft?.body ?? '')
+                const projectFilter = model.jiraProjectFilter
+                const defaultProject = projectFilter
+                  ? sortedAvailableJiraProjects.find((project) =>
+                      matchesJiraProject(project, projectFilter)
+                    )
+                  : null
+                const project = defaultProject ?? sortedAvailableJiraProjects[0]
+                setNewJiraIssueProjectId(project ? getJiraProjectSelectionKey(project) : null)
+                setNewJiraIssueProjectQuery('')
+                setNewJiraIssueProjectCommandValue('')
+                setNewJiraIssueTypeId(null)
+                setNewJiraIssueOpen(true)
+              }}
+            />
+          ) : null}
         </>
       }
       views={
@@ -151,7 +161,9 @@ export function TaskPageJiraFilters({
       }
       controls={
         <>
-          <TaskPageJiraFavouriteFilters key={model.jiraTaskSourceScopeKey} model={model} />
+          {!isLegacyReadOnlySite ? (
+            <TaskPageJiraFavouriteFilters key={model.jiraTaskSourceScopeKey} model={model} />
+          ) : null}
           <TaskPageJiraSavedFilters
             filters={jiraSavedFilters}
             activeFilterId={jiraActiveSavedFilterId}

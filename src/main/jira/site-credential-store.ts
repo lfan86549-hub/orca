@@ -100,6 +100,10 @@ function normalizeSite(input: unknown): JiraSite | null {
   if (authType !== 'server' && !record.email && !isJiraGatewayBaseUrl(record.apiBaseUrl)) {
     return null
   }
+  const apiProtocol =
+    authType === 'server' && record.apiProtocol === 'jira-4.4-alpha1'
+      ? ('jira-4.4-alpha1' as const)
+      : undefined
   return {
     id: record.id,
     siteUrl: record.siteUrl,
@@ -107,6 +111,7 @@ function normalizeSite(input: unknown): JiraSite | null {
     displayName: record.displayName,
     accountId: record.accountId,
     authType,
+    ...(apiProtocol ? { apiProtocol } : {}),
     ...(authType !== 'server' && isJiraGatewayBaseUrl(record.apiBaseUrl)
       ? { apiBaseUrl: record.apiBaseUrl }
       : {})

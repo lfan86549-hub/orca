@@ -1,5 +1,5 @@
 import { requireStrictJiraSite } from './jira-read-failure'
-import type { JiraComment } from '../../shared/jira/jira-types'
+import { isLegacyJiraAlpha1Site, type JiraComment } from '../../shared/jira/jira-types'
 import {
   JIRA_IMAGE_MAX_BYTES,
   JIRA_IMAGE_MAX_REFERENCES,
@@ -104,7 +104,7 @@ export async function getIssueComments(
   const entries = await getClients(siteId)
   requireStrictJiraSite(entries, siteId, strict)
   const entry = entries[0]
-  if (!entry) {
+  if (!entry || isLegacyJiraAlpha1Site(entry.site)) {
     return []
   }
 

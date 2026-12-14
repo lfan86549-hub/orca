@@ -1,9 +1,10 @@
 import { requireStrictJiraSite } from './jira-read-failure'
-import type {
-  JiraCreateField,
-  JiraIssueType,
-  JiraPriority,
-  JiraUser
+import {
+  isLegacyJiraAlpha1Site,
+  type JiraCreateField,
+  type JiraIssueType,
+  type JiraPriority,
+  type JiraUser
 } from '../../shared/jira/jira-types'
 import { acquire, release } from './request-queue'
 import { apiBasePath, jiraRequest } from './authenticated-request'
@@ -31,7 +32,7 @@ export async function listIssueTypes(
   const entries = await getClients(siteId)
   requireStrictJiraSite(entries, siteId, strict)
   const entry = entries[0]
-  if (!entry) {
+  if (!entry || isLegacyJiraAlpha1Site(entry.site)) {
     return []
   }
   await acquire()
@@ -71,7 +72,7 @@ export async function listCreateFields(
   const entries = await getClients(siteId)
   requireStrictJiraSite(entries, siteId, strict)
   const entry = entries[0]
-  if (!entry) {
+  if (!entry || isLegacyJiraAlpha1Site(entry.site)) {
     return []
   }
   await acquire()
@@ -124,7 +125,7 @@ export async function listPriorities(
   const entries = await getClients(siteId)
   requireStrictJiraSite(entries, siteId, strict)
   const entry = entries[0]
-  if (!entry) {
+  if (!entry || isLegacyJiraAlpha1Site(entry.site)) {
     return []
   }
   await acquire()
@@ -149,7 +150,7 @@ export async function listPriorities(
 /** Create user-pickers need all users, not just assignable users; return [] if browse-users is denied. */
 export async function searchUsers(query?: string, siteId?: string | null): Promise<JiraUser[]> {
   const entry = (await getClients(siteId))[0]
-  if (!entry) {
+  if (!entry || isLegacyJiraAlpha1Site(entry.site)) {
     return []
   }
   const isServer = entry.site.authType === 'server'
@@ -186,7 +187,7 @@ async function searchAssignableUsers(
   const entries = await getClients(siteId)
   requireStrictJiraSite(entries, siteId, strict)
   const entry = entries[0]
-  if (!entry) {
+  if (!entry || isLegacyJiraAlpha1Site(entry.site)) {
     return []
   }
   const isServer = entry.site.authType === 'server'

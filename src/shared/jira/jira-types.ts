@@ -1,6 +1,8 @@
 import type { SecretAtRestProtection } from '../secure-storage/secret-at-rest-protection'
-// Cloud uses email/token Basic auth and REST v3; Server/Data Center uses PAT Bearer auth and REST v2. Legacy absent values mean cloud.
+// Cloud uses email/token Basic auth and REST v3; Server/Data Center uses PAT Bearer or Basic auth and REST v2. Legacy absent values mean cloud.
 export type JiraAuthType = 'cloud' | 'server'
+/** Site-level REST protocol variant. Absent or 'modern' uses standard REST v2/v3; 'jira-4.4-alpha1' is read-only legacy Jira 4.4.x. */
+export type JiraApiProtocol = 'modern' | 'jira-4.4-alpha1'
 
 export type JiraSite = {
   id: string
@@ -9,8 +11,15 @@ export type JiraSite = {
   displayName: string
   accountId: string
   authType?: JiraAuthType
+  apiProtocol?: JiraApiProtocol
   // REST gateway for scoped Cloud tokens; siteUrl remains the browse-link origin.
   apiBaseUrl?: string
+}
+
+export function isLegacyJiraAlpha1Site(
+  site: Pick<JiraSite, 'apiProtocol'> | null | undefined
+): boolean {
+  return site?.apiProtocol === 'jira-4.4-alpha1'
 }
 
 export type JiraViewer = {
