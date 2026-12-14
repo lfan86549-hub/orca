@@ -15,6 +15,7 @@ import { prepareLocalWorktreeRootForRepo } from '../../workspaces/creation/workt
 import { describeWslUncAccessDenied } from '../../wsl/filesystem/wsl-unc-access-denied'
 import { createLocalProjectRecord } from '../../workspaces/catalog/local-project-record'
 import { reopenProjectAsFolder } from '../../workspaces/catalog/reopen-project-as-folder'
+import { isSvnWorktree } from '../../svn/svn-detect'
 
 export async function addLocalRepoFromPath(
   store: Store,
@@ -99,10 +100,12 @@ export async function addLocalRepoFromPath(
   if (raceWinner) {
     return reuse(raceWinner)
   }
+  const vcsKind = repoKind === 'folder' && (await isSvnWorktree(resolvedPath)) ? 'svn' : undefined
   const repo = createLocalProjectRecord({
     path: resolvedPath,
     displayName: displayName?.trim() || getRepoName(resolvedPath),
     kind: repoKind,
+    vcsKind,
     detected
   })
 

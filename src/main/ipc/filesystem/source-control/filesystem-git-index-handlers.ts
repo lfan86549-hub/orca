@@ -29,6 +29,8 @@ import {
   CONFLICT_RESOLUTIONS,
   type ConflictResolution
 } from '../../../../shared/source-control/listing/source-control-entry-actions'
+import { isSvnWorktree } from '../../../svn/svn-detect'
+import { svnDiscardFiles, svnStageFiles, svnUnstageFiles } from '../../../svn/svn-mutations'
 
 export function registerFilesystemGitIndexHandlers(
   context: FilesystemHandlerContext,
@@ -49,6 +51,10 @@ export function registerFilesystemGitIndexHandlers(
         args.worktreePath,
         worktreePath
       )
+      if (!gitOptions.wslDistro && (await isSvnWorktree(worktreePath))) {
+        await svnStageFiles(worktreePath, [filePath])
+        return
+      }
       await stageFile(worktreePath, filePath, { ...gitOptions, admissionTier: 'interactive' })
     }
   )
@@ -96,6 +102,10 @@ export function registerFilesystemGitIndexHandlers(
         args.worktreePath,
         worktreePath
       )
+      if (!gitOptions.wslDistro && (await isSvnWorktree(worktreePath))) {
+        await svnUnstageFiles(worktreePath, [filePath])
+        return
+      }
       await unstageFile(worktreePath, filePath, { ...gitOptions, admissionTier: 'interactive' })
     }
   )
@@ -114,6 +124,10 @@ export function registerFilesystemGitIndexHandlers(
         args.worktreePath,
         worktreePath
       )
+      if (!gitOptions.wslDistro && (await isSvnWorktree(worktreePath))) {
+        await svnDiscardFiles(worktreePath, [filePath])
+        return
+      }
       await discardChanges(worktreePath, filePath, { ...gitOptions, admissionTier: 'interactive' })
     }
   )
@@ -139,6 +153,10 @@ export function registerFilesystemGitIndexHandlers(
       const { stagedPaths } = args
       const requestedPaths = stagedPaths ?? args.filePaths
       const validatedPaths = requestedPaths.map((p) => validateGitRelativeFilePath(worktreePath, p))
+      if (!gitOptions.wslDistro && (await isSvnWorktree(worktreePath))) {
+        await svnDiscardFiles(worktreePath, validatedPaths)
+        return
+      }
       if (stagedPaths) {
         const { keptWorktreePaths } = await discardStagedChanges(worktreePath, validatedPaths, {
           ...gitOptions,
@@ -173,6 +191,10 @@ export function registerFilesystemGitIndexHandlers(
         args.worktreePath,
         worktreePath
       )
+      if (!gitOptions.wslDistro && (await isSvnWorktree(worktreePath))) {
+        await svnStageFiles(worktreePath, filePaths)
+        return
+      }
       if (scope) {
         const repo = getLocalRepoForRegisteredWorktree(store, args.worktreePath, worktreePath)
         await stageWorktreeChanges(worktreePath, scope, {
@@ -203,6 +225,10 @@ export function registerFilesystemGitIndexHandlers(
         args.worktreePath,
         worktreePath
       )
+      if (!gitOptions.wslDistro && (await isSvnWorktree(worktreePath))) {
+        await svnUnstageFiles(worktreePath, filePaths)
+        return
+      }
       await bulkUnstageFiles(worktreePath, filePaths, {
         ...gitOptions,
         admissionTier: 'interactive'

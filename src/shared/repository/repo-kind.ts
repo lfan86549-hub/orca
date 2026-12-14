@@ -12,6 +12,17 @@ export function isGitRepoKind(repo: Pick<Repo, 'kind'>): boolean {
   return getRepoKind(repo) === 'git'
 }
 
-export function getRepoKindLabel(repo: Pick<Repo, 'kind'>): string {
+export function isSvnRepo(repo: Pick<Repo, 'vcsKind'>): boolean {
+  return repo.vcsKind === 'svn'
+}
+
+export function supportsSourceControl(repo: Pick<Repo, 'kind' | 'vcsKind'>): boolean {
+  return isGitRepoKind(repo) || isSvnRepo(repo)
+}
+
+export function getRepoKindLabel(repo: Pick<Repo, 'kind' | 'vcsKind'>): string {
+  if (isSvnRepo(repo)) {
+    return 'SVN'
+  }
   return isFolderRepo(repo) ? 'Folder' : 'Git'
 }

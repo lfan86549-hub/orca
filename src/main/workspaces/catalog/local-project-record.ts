@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { DEFAULT_REPO_BADGE_COLOR } from '../../../shared/repository/appearance/repo-badge-color'
-import type { Repo, RepoKind } from '../../../shared/repository/repo-types'
+import type { Repo, RepoKind, RepoVcsKind } from '../../../shared/repository/repo-types'
 
 export function createLocalProjectRecord(input: {
   path: string
   kind: RepoKind
   displayName: string
+  vcsKind?: RepoVcsKind
   detected?: Pick<Repo, 'repoIcon' | 'gitRemoteIdentity' | 'upstream'>
 }): Repo {
   return {
@@ -16,6 +17,7 @@ export function createLocalProjectRecord(input: {
     ...input.detected,
     addedAt: Date.now(),
     kind: input.kind,
+    ...(input.vcsKind ? { vcsKind: input.vcsKind } : {}),
     ...(input.kind === 'git'
       ? {
           externalWorktreeVisibilityLegacy: false,

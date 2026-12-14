@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useAppStore } from '@/store/index'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { useWorktreeById } from '@/store/workspaces/selection/use-selected-worktree'
-import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
+import { supportsSourceControl } from '../../../../../../shared/repository/repo-kind'
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { refreshGitStatusForWorktree } from './git-status-refresh'
 import {
@@ -100,7 +100,7 @@ export function useWorktreeGitStatusObservation(
   const activeRepoId = activeWorktree?.repoId ?? null
   const selectedRepo = useRepoById(owner ? null : activeRepoId)
   const activeRepo = owner?.repo ?? selectedRepo
-  const activeRepoSupportsGit = activeRepo ? isGitRepoKind(activeRepo) : false
+  const activeRepoSupportsGit = activeRepo ? supportsSourceControl(activeRepo) : false
   const activeConnectionId = activeRepo?.connectionId ?? null
   const isActiveConnectionReady = useAppStore(
     (s) =>

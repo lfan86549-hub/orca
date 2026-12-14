@@ -14,6 +14,7 @@ import type { AgentWorkspaceTrustDecision } from '../agent-launch/permissions/ag
 import type { RepoWorkspaceCleanupPolicy } from '../workspace-cleanup/workspace-cleanup-policy'
 
 export type RepoKind = 'git' | 'folder'
+export type RepoVcsKind = 'git' | 'svn'
 
 /** Explicit choices survive remote-topology changes; absent/auto uses upstream when present, otherwise origin.
  * Explicit upstream falls back to origin with a toast if that remote vanishes. */
@@ -51,6 +52,8 @@ export type Repo = {
   upstream?: GitHubRepositoryIdentity | null
   addedAt: number
   kind?: RepoKind
+  /** Detected VCS backing a folder workspace (e.g. Subversion working copy). */
+  vcsKind?: RepoVcsKind
   /** Older clients may still hold workspaces from this registration's Git catalog. */
   hadGitWorktreeCatalog?: true
   /** Git root proven during folder upgrade; keeps the original checkout locator stable. */

@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
+import { isSvnRepo } from '../../../../../../shared/repository/repo-kind'
 import { SourceControlPanelReady } from './panel-ready'
 import { TaskFolderUnifiedSourceControl } from './TaskFolderUnifiedSourceControl'
 import { useSourceControlPanelModel } from './use-panel-model'
@@ -31,7 +32,7 @@ export const SourceControlPanel = memo(function SourceControlPanel() {
       </div>
     )
   }
-  if (isFolder) {
+  if (isFolder && !isSvnRepo(activeRepo)) {
     if (taskFolderRoute && activeWorktree.taskFolderRoot) {
       return (
         <div className="flex h-full flex-col overflow-auto scrollbar-sleek">

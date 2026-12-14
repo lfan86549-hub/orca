@@ -16,6 +16,9 @@ import { getStatus } from '../../../git/source-control/status/status-read'
 import { getSubmoduleStatus } from '../../../git/source-control/submodules/submodule-status'
 import { detectConflictOperation } from '../../../git/source-control/mutations/git-conflict-operation'
 import { getDiff } from '../../../git/source-control/diffs/file-diff'
+import { isSvnWorktree } from '../../../svn/svn-detect'
+import { getSvnStatus } from '../../../svn/svn-status'
+import { getSvnDiff } from '../../../svn/svn-diff'
 import { isGitWorktreeMutationInFlight } from '../../../git/command-runner/git-worktree-mutation-state'
 import type { GitMutationInFlight } from '../../../../shared/git/commands/git-mutation-in-flight'
 import { checkIgnoredPaths } from '../../../git/source-control/ignores/check-ignored-paths'
@@ -101,6 +104,9 @@ export async function registerFilesystemGitStatusHandlers(
           const repo = getLocalRepoForRegisteredWorktree(store, args.worktreePath, worktreePath)
           const gitOptions = getLocalGitOptionsForRepo(store, repo)
           await assertWslUncPathRunning(worktreePath, gitOptions.wslDistro)
+          if (!gitOptions.wslDistro && (await isSvnWorktree(worktreePath))) {
+            return getSvnStatus(worktreePath, { signal: controller?.signal })
+          }
           const sharedLinkPaths = repo ? await getWorktreeSharedLinkPathsAsync(repo) : []
           return getStatus(worktreePath, {
             ...options,
@@ -173,12 +179,16 @@ export async function registerFilesystemGitStatusHandlers(
         store,
         args.worktreePath,
         false,
-        (worktreePath, gitOptions) =>
-          checkIgnoredPaths(
+        async (worktreePath, gitOptions) => {
+          if (!gitOptions.wslDistro && (await isSvnWorktree(worktreePath))) {
+            return []
+          }
+          return checkIgnoredPaths(
             worktreePath,
             args.paths.map((p) => validateGitRelativeFilePath(worktreePath, p)),
             gitOptions
           )
+        }
       )
     }
   )
@@ -215,6 +225,9 @@ export async function registerFilesystemGitStatusHandlers(
         args.worktreePath,
         worktreePath
       )
+      if (!gitOptions.wslDistro && (await isSvnWorktree(worktreePath))) {
+        return 'unknown'
+      }
       return detectConflictOperation(worktreePath, gitOptions)
     }
   )
@@ -232,6 +245,9 @@ export async function registerFilesystemGitStatusHandlers(
         args.worktreePath,
         worktreePath
       )
+      if (!gitOptions.wslDistro && (await isSvnWorktree(worktreePath))) {
+        return { inFlight: false }
+      }
       return { inFlight: await isGitWorktreeMutationInFlight(worktreePath, gitOptions) }
     }
   )
@@ -258,10 +274,14 @@ export async function registerFilesystemGitStatusHandlers(
         store,
         args.worktreePath,
         args.wakeWslDistro,
-        (worktreePath, gitOptions) =>
-          getDiff(
+        async (worktreePath, gitOptions) => {
+          const validatedFilePath = validateGitRelativeFilePath(worktreePath, args.filePath)
+          if (!gitOptions.wslDistro && (await isSvnWorktree(worktreePath))) {
+            return getSvnDiff(worktreePath, validatedFilePath)
+          }
+          return getDiff(
             worktreePath,
-            validateGitRelativeFilePath(worktreePath, args.filePath),
+            validatedFilePath,
             args.staged,
             args.compareAgainstHead,
             {
@@ -275,7 +295,8 @@ export async function registerFilesystemGitStatusHandlers(
                 ? { oldPath: validateGitRelativeFilePath(worktreePath, args.oldPath) }
                 : {})
             }
-          ),
+          )
+        },
         args.taskFolderWorktreeId
       )
     }

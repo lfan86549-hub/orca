@@ -10,6 +10,8 @@ import { getLocalGitOptionsForRegisteredWorktree } from '../../worktrees/local-w
 import type { FilesystemHandlerContext } from '../filesystem-handler-context'
 import { requireReachableGitRoute } from '../../../providers/execution-host-provider-dispatch'
 import { getConnectionExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { isSvnWorktree } from '../../../svn/svn-detect'
+import { svnCommit } from '../../../svn/svn-mutations'
 
 export function registerFilesystemGitCommitHandlers(
   context: FilesystemHandlerContext,
@@ -97,6 +99,9 @@ export function registerFilesystemGitCommitHandlers(
         args.worktreePath,
         worktreePath
       )
+      if (!gitOptions.wslDistro && (await isSvnWorktree(worktreePath))) {
+        return svnCommit(worktreePath, args.message)
+      }
       return commitChanges(worktreePath, args.message, {
         ...gitOptions,
         admissionTier: 'interactive'
